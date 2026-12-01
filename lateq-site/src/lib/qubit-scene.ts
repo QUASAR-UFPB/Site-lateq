@@ -99,14 +99,12 @@ export function criarQubit(host: HTMLElement, labelHost: HTMLElement, onFailure:
 
   const aplicarCores = () => {
     const estilos = getComputedStyle(host)
-    cor.set(estilos.getPropertyValue('--arte-cor').trim() || '#0d7053')
+    cor.set(estilos.getPropertyValue('--arte-cor').trim() || '#2d6398')
     for (const material of [fino, forte, eixoMat, vetor.material, ponta.material, aura.material]) {
       material.color.copy(cor)
     }
     const corCssRastro = estilos.getPropertyValue('--arte-rastro').trim()
-    const corRastro = corCssRastro
-      ? new THREE.Color(corCssRastro)
-      : new THREE.Color().setRGB(0.56, 0.82, 0.65)
+    const corRastro = new THREE.Color(corCssRastro || '#c8dbef')
     const cores = rastroGeo.getAttribute('color')
     for (let i = 0; i < RASTRO; i++) {
       const brilho = Math.pow(i / (RASTRO - 1), 1.6)

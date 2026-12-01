@@ -10,6 +10,12 @@ export default defineConfig(({ isPreview }) => ({
     assetsDir: '_assets',
     copyPublicDir: false,
     sourcemap: false,
+    rolldownOptions: {
+      output: {
+        // Evita que os hashes gerem nomes bloqueados por filtros como /index-ad-.
+        hashCharacters: 'hex',
+      },
+    },
   },
   plugins: [
     react(),

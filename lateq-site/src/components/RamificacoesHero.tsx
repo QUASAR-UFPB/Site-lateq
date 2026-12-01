@@ -1,90 +1,164 @@
-type No = readonly [x: number, y: number, raio: number]
+// Efeitos adaptados do QuantumLab. Licença em public/assets/quantumlab-LICENSE.txt.
+import { useEffect, useRef } from 'react'
 
-const percursoEsquerdo: readonly No[] = [
-  [56, 140, 3.5],
-  [148, 92, 4],
-  [236, 164, 4.5],
-  [356, 218, 3],
-]
+type Particula = { x: number; y: number; vx: number; vy: number; raio: number; cor: string }
 
-const percursoDireito: readonly No[] = [
-  [740, 96, 3.5],
-  [864, 62, 3],
-  [942, 152, 4.5],
-  [1086, 118, 4],
-  [1168, 206, 5],
-  [1264, 334, 4.5],
-]
+const distanciaConexao = 150
 
-const intervaloEntreNos = 960
-const atrasoDaAresta = 375
+export function RamificacoesHero({
+  mostrarMolecula = true,
+  areaPorParticula = 15000,
+}: {
+  mostrarMolecula?: boolean
+  areaPorParticula?: number
+}) {
+  const fundo = useRef<HTMLDivElement>(null)
+  const tela = useRef<HTMLCanvasElement>(null)
 
-function Sinal({ percurso, inicio }: { percurso: readonly No[]; inicio: number }) {
+  useEffect(() => {
+    const camada = fundo.current
+    const canvas = tela.current
+    const ctx = canvas?.getContext('2d')
+    if (!camada || !canvas || !ctx) return
+
+    const estilos = getComputedStyle(canvas)
+    const tomClaro = estilos.getPropertyValue('--tom-claro').trim()
+    const tomMedio = estilos.getPropertyValue('--tom-medio').trim()
+    const movimentoReduzido = window.matchMedia('(prefers-reduced-motion: reduce)')
+    let largura = 0
+    let altura = 0
+    let escala = 0
+    let particulas: Particula[] = []
+    let visivel = typeof IntersectionObserver !== 'function'
+    let quadro: number | null = null
+    let tempoAnterior = 0
+
+    const desenhar = () => {
+      ctx.clearRect(0, 0, largura, altura)
+      for (const [indice, particula] of particulas.entries()) {
+        ctx.strokeStyle = particula.cor
+        for (let proxima = indice + 1; proxima < particulas.length; proxima++) {
+          const outra = particulas[proxima]
+          const distancia = Math.hypot(particula.x - outra.x, particula.y - outra.y)
+          if (distancia >= distanciaConexao) continue
+
+          ctx.globalAlpha = (1 - distancia / distanciaConexao) * 0.24
+          ctx.beginPath()
+          ctx.moveTo(particula.x, particula.y)
+          ctx.lineTo(outra.x, outra.y)
+          ctx.stroke()
+        }
+
+        ctx.globalAlpha = 0.56
+        ctx.fillStyle = particula.cor
+        ctx.beginPath()
+        ctx.arc(particula.x, particula.y, particula.raio, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.globalAlpha = 1
+    }
+
+    const redimensionar = () => {
+      const { clientWidth, clientHeight } = canvas
+      const proporcao = Math.min(window.devicePixelRatio || 1, 2)
+      if (clientWidth === largura && clientHeight === altura && proporcao === escala) return
+
+      largura = clientWidth
+      altura = clientHeight
+      escala = proporcao
+      canvas.width = Math.round(largura * escala)
+      canvas.height = Math.round(altura * escala)
+      ctx.setTransform(escala, 0, 0, escala, 0, 0)
+
+      const quantidade = Math.min(120, Math.floor(largura * altura / areaPorParticula))
+      particulas = Array.from({ length: quantidade }, () => ({
+        x: Math.random() * largura,
+        y: Math.random() * altura,
+        vx: (Math.random() - 0.5) * 0.5,
+        vy: (Math.random() - 0.5) * 0.5,
+        raio: 1 + Math.random() * 2,
+        cor: Math.random() > 0.5 ? tomClaro : tomMedio,
+      }))
+      desenhar()
+    }
+
+    const animar = (tempo: number) => {
+      const passo = tempoAnterior ? Math.min((tempo - tempoAnterior) / (1000 / 60), 3) : 1
+      tempoAnterior = tempo
+      for (const particula of particulas) {
+        particula.x += particula.vx * passo
+        particula.y += particula.vy * passo
+        if (particula.x < 0 || particula.x > largura) particula.vx *= -1
+        if (particula.y < 0 || particula.y > altura) particula.vy *= -1
+      }
+      desenhar()
+      quadro = requestAnimationFrame(animar)
+    }
+
+    const parar = () => {
+      if (quadro === null) return
+      cancelAnimationFrame(quadro)
+      quadro = null
+      tempoAnterior = 0
+    }
+
+    const sincronizar = () => {
+      const animado = visivel && !document.hidden && !movimentoReduzido.matches
+      camada.toggleAttribute('data-animado', animado)
+      if (!animado) {
+        parar()
+      } else if (quadro === null) {
+        quadro = requestAnimationFrame(animar)
+      }
+    }
+
+    const intersecao = typeof IntersectionObserver === 'function'
+      ? new IntersectionObserver(([entrada]) => {
+        visivel = entrada.isIntersecting
+        sincronizar()
+      })
+      : null
+    const tamanho = typeof ResizeObserver === 'function' ? new ResizeObserver(redimensionar) : null
+    intersecao?.observe(canvas)
+    tamanho?.observe(canvas)
+    window.addEventListener('resize', redimensionar)
+    document.addEventListener('visibilitychange', sincronizar)
+    movimentoReduzido.addEventListener('change', sincronizar)
+    redimensionar()
+    sincronizar()
+
+    return () => {
+      parar()
+      camada.removeAttribute('data-animado')
+      intersecao?.disconnect()
+      tamanho?.disconnect()
+      window.removeEventListener('resize', redimensionar)
+      document.removeEventListener('visibilitychange', sincronizar)
+      movimentoReduzido.removeEventListener('change', sincronizar)
+    }
+  }, [areaPorParticula])
+
   return (
-    <>
-      {percurso.slice(0, -1).map(([x, y], indice) => {
-        const [proximoX, proximoY] = percurso[indice + 1]
-        return (
-          <line
-            key={x}
-            className="hero-ramificacoes-sinal"
-            x1={x}
-            y1={y}
-            x2={proximoX}
-            y2={proximoY}
-            style={{ animationDelay: `${inicio + indice * intervaloEntreNos + atrasoDaAresta}ms` }}
-          />
-        )
-      })}
-      {percurso.map(([x, y, raio], indice) => (
-        <circle
-          key={x}
-          className="hero-ramificacoes-no"
-          cx={x}
-          cy={y}
-          r={raio}
-          style={{ animationDelay: `${inicio + indice * intervaloEntreNos}ms` }}
-        />
-      ))}
-    </>
-  )
-}
-
-export function RamificacoesHero() {
-  return (
-    <svg className="hero-ramificacoes" viewBox="0 0 1440 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-      <g className="hero-ramificacoes-esquerda">
-        <g fill="none" stroke="white" strokeOpacity=".48" strokeWidth="1.1">
-          <path d="M56 140L148 92L236 164L172 268L56 140Z" />
-          <path d="M148 92L292 68L236 164L356 218L284 328L172 268" />
-          <path d="M56 140L18 248L112 356L172 268" />
-        </g>
-        <g fill="white" fillOpacity=".75">
-          <circle cx="292" cy="68" r="3" />
-          <circle cx="172" cy="268" r="3.5" />
-          <circle cx="284" cy="328" r="4" />
-          <circle cx="112" cy="356" r="3" />
-          <Sinal percurso={percursoEsquerdo} inicio={5800} />
-        </g>
-      </g>
-      <g className="hero-ramificacoes-direita">
-        <g fill="none" stroke="white" strokeOpacity=".48" strokeWidth="1.1">
-          <path d="M740 96L864 62L942 152L828 214L740 96Z" />
-          <path d="M942 152L1086 118L1168 206L1044 282L942 152Z" />
-          <path d="M1168 206L1296 142L1382 236L1264 334L1168 206Z" />
-          <path d="M1044 282L1142 384L1264 334L1354 416" />
-          <path d="M828 214L912 326L1044 282" />
-        </g>
-        <g fill="white" fillOpacity=".75">
-          <circle cx="828" cy="214" r="3.5" />
-          <circle cx="1044" cy="282" r="4" />
-          <circle cx="1296" cy="142" r="3.5" />
-          <circle cx="1382" cy="236" r="4" />
-          <circle cx="1142" cy="384" r="3.5" />
-          <circle cx="912" cy="326" r="3" />
-          <Sinal percurso={percursoDireito} inicio={0} />
-        </g>
-      </g>
-    </svg>
+    <div ref={fundo} className="hero-fundo" aria-hidden="true">
+      <canvas ref={tela} className="hero-ramificacoes" />
+      {mostrarMolecula && (
+        <div className="hero-molecula">
+          <div className="hero-molecula-conjunto">
+            <span className="hero-molecula-orbita hero-molecula-orbita--circular" />
+            <span className="hero-molecula-orbita hero-molecula-orbita--ascendente" />
+            <span className="hero-molecula-orbita hero-molecula-orbita--descendente" />
+            <span className="hero-molecula-nucleo" />
+            <div className="hero-molecula-particulas">
+              <span />
+              <span />
+              <span />
+              <span />
+              <span />
+              <span />
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
   )
 }

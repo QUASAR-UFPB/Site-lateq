@@ -1,5 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import type { criarSimuladorBloch, Complexo, EstadoPreparado, LeituraQubit, PortaQuantica } from '../lib/bloch-simulator-scene'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import type {
+  criarSimuladorBloch, Complexo, EstadoPreparado, InicioCircuito, LeituraQubit,
+  OperacaoCircuito, PassoCircuito, PortaQuantica,
+} from '../lib/bloch-simulator-scene'
 
 const Ket = ({ children }: { children: ReactNode }) => <span className="ket">|{children}⟩</span>
 
@@ -12,31 +15,16 @@ const preparos: { id: EstadoPreparado; simbolo: string }[] = [
   { id: '|-i>', simbolo: '−i' },
 ]
 
-const portas: { id: PortaQuantica; rotulo: string; dica: string }[] = [
-  { id: 'H', rotulo: 'H', dica: 'Aplicar Hadamard: π em torno de (Bx + Bz)/√2' },
-  { id: 'X', rotulo: 'X', dica: 'Aplicar Pauli-X: π em torno de Bx' },
-  { id: 'Y', rotulo: 'Y', dica: 'Aplicar Pauli-Y: π em torno de By' },
-  { id: 'Z', rotulo: 'Z', dica: 'Aplicar Pauli-Z: π em torno de Bz' },
-  { id: 'S', rotulo: 'S', dica: 'Aplicar fase S: +π/2 em torno de Bz' },
-  { id: 'T', rotulo: 'T', dica: 'Aplicar fase T: +π/4 em torno de Bz' },
+const portas: { id: PortaQuantica; nome: string; eixo?: 'x' | 'y' | 'z'; descricao: string }[] = [
+  { id: 'H', nome: 'Hadamard', descricao: 'A partir de |0⟩ ou |1⟩, deixa os dois resultados igualmente prováveis.' },
+  { id: 'X', nome: 'Pauli X', eixo: 'x', descricao: 'Troca |0⟩ por |1⟩ e vice-versa com um giro de 180° no eixo X.' },
+  { id: 'Y', nome: 'Pauli Y', eixo: 'y', descricao: 'Gira o qubit 180° no eixo Y, invertendo os polos e alterando a fase.' },
+  { id: 'Z', nome: 'Pauli Z', eixo: 'z', descricao: 'Gira 180° no eixo Z e troca o sinal da componente |1⟩.' },
+  { id: 'S', nome: 'Fase S', eixo: 'z', descricao: 'Faz um quarto de volta no eixo Z e muda a fase de |1⟩ em 90°.' },
+  { id: 'T', nome: 'Fase T', eixo: 'z', descricao: 'Faz um oitavo de volta no eixo Z e muda a fase de |1⟩ em 45°.' },
 ]
 
-const rotuloPorta = Object.fromEntries(portas.map((p) => [p.id, p.rotulo])) as Record<PortaQuantica, string>
-
-/** Porta que desfaz cada porta (U†). S† e T† só são usadas internamente pelo Desfazer. */
-const inversas: Record<PortaQuantica, PortaQuantica> = {
-  H: 'H',
-  X: 'X',
-  Y: 'Y',
-  Z: 'Z',
-  S: 'Sdg',
-  T: 'Tdg',
-  Sdg: 'S',
-  Tdg: 'T',
-}
-
-type Passo = { tipo: 'porta'; porta: PortaQuantica } | { tipo: 'medida'; resultado: '0' | '1' }
-type Circuito = { inicio: string; passos: Passo[] }
+type Circuito = { inicio: InicioCircuito; passos: PassoCircuito[] }
 
 const LIMIAR = 0.005
 
@@ -81,6 +69,54 @@ const formatarTermos = (leitura: LeituraQubit) =>
     (t): t is Termo => t !== null,
   )
 
+function PortasBloch({ aplicar }: { aplicar: (porta: PortaQuantica) => void }) {
+  const prefixoDica = useId()
+  const [dica, setDica] = useState<PortaQuantica | null>(null)
+
+  return (
+    <div
+      className="qubit-grupo qubit-portas"
+      onPointerLeave={() => setDica(null)}
+      onBlur={(evento) => {
+        if (!evento.currentTarget.contains(evento.relatedTarget)) setDica(null)
+      }}
+      onKeyDown={(evento) => {
+        if (evento.key === 'Escape') setDica(null)
+      }}
+    >
+      <span className="qubit-grupo-rotulo">Portas</span>
+      <div className="qubit-botoes">
+        {portas.map((porta) => {
+          const idDica = `${prefixoDica}-${porta.id}`
+          return (
+            <span key={porta.id} data-eixo={porta.eixo}>
+              <button
+                type="button"
+                className="qubit-porta"
+                aria-label={`Aplicar porta ${porta.nome}`}
+                aria-describedby={idDica}
+                onPointerEnter={(evento) => {
+                  if (evento.pointerType !== 'touch') setDica(porta.id)
+                }}
+                onFocus={(evento) => {
+                  if (evento.currentTarget.matches(':focus-visible')) setDica(porta.id)
+                }}
+                onClick={() => aplicar(porta.id)}
+              >
+                {porta.id}
+              </button>
+              <span id={idDica} role="tooltip" className="qubit-dica-porta" hidden={dica !== porta.id}>
+                <strong>{porta.nome}</strong>
+                <span>{porta.descricao}</span>
+              </span>
+            </span>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 export function SimuladorBloch({ naAbertura = false }: { naAbertura?: boolean }) {
   const host = useRef<HTMLDivElement>(null)
   const rotulos = useRef<HTMLDivElement>(null)
@@ -89,15 +125,18 @@ export function SimuladorBloch({ naAbertura = false }: { naAbertura?: boolean })
   const [pronto, setPronto] = useState(false)
   const [precessando, setPrecessando] = useState(false)
   const [leitura, setLeitura] = useState<LeituraQubit | null>(null)
-  const [circuito, setCircuito] = useState<Circuito>({ inicio: '0', passos: [] })
+  const [circuito, setCircuito] = useState<Circuito>({ inicio: { tipo: 'preparado', estado: '|0>' }, passos: [] })
+  const circuitoAtual = useRef(circuito)
+  const proximoId = useRef(0)
   const fio = useRef<HTMLOListElement>(null)
+  const ultimoPasso = circuito.passos.at(-1)
 
   const [phiPolo, setPhiPolo] = useState(0)
 
   useEffect(() => {
     const el = fio.current
     if (el) el.scrollLeft = el.scrollWidth
-  }, [circuito])
+  }, [ultimoPasso?.id])
 
   useEffect(() => {
     let cancelado = false
@@ -149,14 +188,21 @@ export function SimuladorBloch({ naAbertura = false }: { naAbertura?: boolean })
     setPrecessando(proximo)
   }
 
-  const adicionarPasso = (passo: Passo) => {
-    setCircuito((atual) => ({ ...atual, passos: [...atual.passos, passo] }))
+  const atualizarCircuito = (proximo: Circuito) => {
+    circuitoAtual.current = proximo
+    setCircuito(proximo)
   }
 
-  const preparar = ({ id, simbolo }: (typeof preparos)[number]) => {
+  const adicionarPasso = (operacao: OperacaoCircuito) => {
+    const { inicio, passos } = circuitoAtual.current
+    const passo = { ...operacao, id: proximoId.current++ }
+    atualizarCircuito({ inicio, passos: [...passos, passo] })
+  }
+
+  const preparar = (id: EstadoPreparado) => {
     if (!cena.current) return
     cena.current.preparar(id)
-    setCircuito({ inicio: simbolo, passos: [] })
+    atualizarCircuito({ inicio: { tipo: 'preparado', estado: id }, passos: [] })
   }
 
   const aplicarPorta = (porta: PortaQuantica) => {
@@ -166,8 +212,10 @@ export function SimuladorBloch({ naAbertura = false }: { naAbertura?: boolean })
   }
 
   const medir = () => {
-    const resultado = cena.current?.medir()
-    if (resultado) adicionarPasso({ tipo: 'medida', resultado })
+    if (!cena.current) return
+    const sorteio = Math.random()
+    const resultado = cena.current.medir(sorteio)
+    adicionarPasso({ tipo: 'medida', sorteio, resultado })
   }
 
   const mudarAngulos = (thetaGraus: number, phiGraus: number) => {
@@ -177,17 +225,28 @@ export function SimuladorBloch({ naAbertura = false }: { naAbertura?: boolean })
       setPrecessando(false)
     }
     setPhiPolo(phiGraus)
-    cena.current.definirAngulos((thetaGraus * Math.PI) / 180, (phiGraus * Math.PI) / 180)
-    setCircuito((atual) => (atual.inicio === 'ψ' && atual.passos.length === 0 ? atual : { inicio: 'ψ', passos: [] }))
+    const theta = (thetaGraus * Math.PI) / 180
+    const phi = (phiGraus * Math.PI) / 180
+    cena.current.definirAngulos(theta, phi)
+    atualizarCircuito({ inicio: { tipo: 'angulos', theta, phi }, passos: [] })
   }
 
-  const ultimoPasso = circuito.passos.at(-1)
-  const podeDesfazer = ultimoPasso?.tipo === 'porta'
+  const removerPasso = (id: number, botao?: HTMLButtonElement) => {
+    if (!cena.current) return
+    const { inicio, passos } = circuitoAtual.current
+    const restantes = passos.filter((passo) => passo.id !== id)
+    if (restantes.length === passos.length) return
 
-  const desfazer = () => {
-    if (!cena.current || ultimoPasso?.tipo !== 'porta') return
-    cena.current.aplicarPorta(inversas[ultimoPasso.porta])
-    setCircuito((atual) => ({ ...atual, passos: atual.passos.slice(0, -1) }))
+    if (inicio.tipo === 'angulos') setPhiPolo(Math.round((inicio.phi * 180) / Math.PI) % 360)
+    atualizarCircuito({ inicio, passos: cena.current.reexecutarCircuito(inicio, restantes) })
+
+    if (botao && document.activeElement === botao) {
+      const item = botao.closest('li')
+      const proximoFoco = item?.nextElementSibling?.querySelector('button')
+        ?? item?.previousElementSibling?.querySelector('button')
+        ?? fio.current
+      proximoFoco?.focus({ preventScroll: true })
+    }
   }
 
   const camadas = (
@@ -239,7 +298,7 @@ export function SimuladorBloch({ naAbertura = false }: { naAbertura?: boolean })
     <div className="simulador-bloch" data-reveal>
       <div className="simulador-esfera">
         <div
-          className="simulador-palco"
+          className={`simulador-palco${leitura ? ' pronto' : ''}`}
           role={leitura ? 'img' : undefined}
           aria-label={leitura ? 'Simulador interativo da Esfera de Bloch' : undefined}
         >
@@ -250,11 +309,12 @@ export function SimuladorBloch({ naAbertura = false }: { naAbertura?: boolean })
             </p>
           )}
         </div>
-        {leitura && <p className="simulador-dica">Arraste para girar a esfera.</p>}
+        {leitura && <p className="simulador-dica">Arraste a esfera para girar em 3D</p>}
       </div>
 
       <div className="simulador-painel">
         <div className="simulador-cabecalho">
+          <span className="recurso-tag">Simulador Interativo</span>
           <h3>Esfera de Bloch</h3>
           <p className="simulador-desc">
             Prepare um estado, aplique portas unitárias e observe a rotação no espaço de Bloch ou realize uma medição.
@@ -336,25 +396,35 @@ export function SimuladorBloch({ naAbertura = false }: { naAbertura?: boolean })
               <span className="qubit-grupo-rotulo" id="qubit-circuito-rotulo">
                 Circuito
               </span>
-              <ol className="qubit-circuito-fio" ref={fio} aria-labelledby="qubit-circuito-rotulo">
+              <ol className="qubit-circuito-fio" ref={fio} tabIndex={-1} aria-labelledby="qubit-circuito-rotulo">
                 <li className="qubit-circuito-inicio">
-                  <Ket>{circuito.inicio}</Ket>
+                  <Ket>{circuito.inicio.tipo === 'preparado' ? circuito.inicio.estado.slice(1, -1).replace('-', '−') : 'ψ'}</Ket>
                 </li>
-                {circuito.passos.map((passo, i) =>
-                  passo.tipo === 'porta' ? (
-                    <li key={i} className="qubit-circuito-passo">
-                      {rotuloPorta[passo.porta]}
-                    </li>
-                  ) : (
+                {circuito.passos.map((passo, i) => {
+                  const medida = passo.tipo === 'medida'
+                  const eixo = medida ? undefined : portas.find((porta) => porta.id === passo.porta)?.eixo
+                  const descricao = medida ? `medição com resultado ${passo.resultado}` : `porta ${passo.porta}`
+                  return (
                     <li
-                      key={i}
-                      className="qubit-circuito-passo qubit-circuito-medida"
-                      aria-label={`Medição com resultado ${passo.resultado}`}
+                      key={passo.id}
+                      className={`qubit-circuito-passo${medida ? ' qubit-circuito-medida' : ''}`}
+                      data-eixo={eixo}
                     >
-                      M<sub>{passo.resultado}</sub>
+                      <span className="qubit-circuito-simbolo">
+                        {medida ? <>M<sub>{passo.resultado}</sub></> : passo.porta}
+                      </span>
+                      <button
+                        type="button"
+                        className="qubit-remover-passo"
+                        aria-label={`Remover ${descricao} da etapa ${i + 1}`}
+                        title="Remover etapa"
+                        onClick={(evento) => removerPasso(passo.id, evento.currentTarget)}
+                      >
+                        <span aria-hidden="true">×</span>
+                      </button>
                     </li>
-                  ),
-                )}
+                  )
+                })}
               </ol>
             </div>
 
@@ -370,7 +440,7 @@ export function SimuladorBloch({ naAbertura = false }: { naAbertura?: boolean })
                         className="qubit-porta"
                         title={`Preparar o estado |${p.simbolo}⟩ e limpar o circuito`}
                         aria-label={`Preparar o estado |${p.simbolo}⟩ e limpar o circuito`}
-                        onClick={() => preparar(p)}
+                        onClick={() => preparar(p.id)}
                       >
                         <Ket>{p.simbolo}</Ket>
                       </button>
@@ -378,23 +448,7 @@ export function SimuladorBloch({ naAbertura = false }: { naAbertura?: boolean })
                   </div>
                 </div>
 
-                <div className="qubit-grupo">
-                  <span className="qubit-grupo-rotulo">Portas</span>
-                  <div className="qubit-botoes">
-                    {portas.map((p) => (
-                      <button
-                        key={p.id}
-                        type="button"
-                        className="qubit-porta"
-                        title={p.dica}
-                        aria-label={p.dica}
-                        onClick={() => aplicarPorta(p.id)}
-                      >
-                        {p.rotulo}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                <PortasBloch aplicar={aplicarPorta} />
               </div>
 
               <div className="qubit-linha">
@@ -403,7 +457,7 @@ export function SimuladorBloch({ naAbertura = false }: { naAbertura?: boolean })
                   <div className="qubit-botoes">
                     <button
                       type="button"
-                      className="qubit-porta"
+                      className="qubit-porta qubit-acao-medicao"
                       title="Medir na base computacional (regra de Born)"
                       aria-label="Medir o qubit na base computacional"
                       onClick={medir}
@@ -422,10 +476,12 @@ export function SimuladorBloch({ naAbertura = false }: { naAbertura?: boolean })
                     <button
                       type="button"
                       className="qubit-porta"
-                      title="Desfazer a última porta aplicando a inversa dela"
-                      aria-label="Desfazer a última porta"
-                      onClick={desfazer}
-                      disabled={!podeDesfazer}
+                      aria-label="Desfazer a última etapa do circuito"
+                      onClick={() => {
+                        const passo = circuitoAtual.current.passos.at(-1)
+                        if (passo) removerPasso(passo.id)
+                      }}
+                      disabled={!ultimoPasso}
                     >
                       Desfazer
                     </button>

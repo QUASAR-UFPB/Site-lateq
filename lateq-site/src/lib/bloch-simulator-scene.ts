@@ -13,6 +13,13 @@ export type Complexo = { re: number; im: number }
 export type PortaQuantica = 'H' | 'X' | 'Y' | 'Z' | 'S' | 'T' | 'Sdg' | 'Tdg'
 export type EstadoPreparado = '|0>' | '|1>' | '|+>' | '|->' | '|+i>' | '|-i>'
 
+export type InicioCircuito =
+  | { tipo: 'preparado'; estado: EstadoPreparado }
+  | { tipo: 'angulos'; theta: number; phi: number }
+export type OperacaoCircuito =
+  | { tipo: 'porta'; porta: PortaQuantica }
+  | { tipo: 'medida'; sorteio: number; resultado: '0' | '1' }
+export type PassoCircuito = OperacaoCircuito & { id: number }
 export type LeituraQubit = {
   alpha: Complexo
   beta: Complexo
@@ -148,7 +155,19 @@ export function criarSimuladorBloch(
       depthWrite: false,
       uniforms: { uCor: { value: cor } },
       vertexShader: VERTEX,
-      fragmentShader: `uniform vec3 uCor; varying vec3 n; void main(){ float rim=pow(1.0-max(n.z,0.0),3.0); gl_FragColor=vec4(uCor*(0.15+0.85*rim),0.22+rim*0.35); }`,
+      fragmentShader: `
+        uniform vec3 uCor;
+        varying vec3 n;
+
+        void main() {
+          vec3 normal = normalize(n);
+          float borda = pow(1.0 - max(normal.z, 0.0), 2.0);
+          float luz = max(dot(normal, normalize(vec3(-0.55, 0.7, 1.0))), 0.0);
+          vec3 cor = mix(uCor, vec3(1.0), luz * 0.44);
+          gl_FragColor = vec4(cor, 0.18 + borda * 0.24);
+          #include <colorspace_fragment>
+        }
+      `,
     }),
   )
   corpo.renderOrder = -1
@@ -163,14 +182,23 @@ export function criarSimuladorBloch(
       blending: THREE.NormalBlending,
       uniforms: { uCor: { value: cor } },
       vertexShader: VERTEX,
-      fragmentShader: `uniform vec3 uCor; varying vec3 n; void main(){ float rim=pow(max(0.0,.72-abs(n.z)),3.0); gl_FragColor=vec4(uCor,rim*.28); }`,
+      fragmentShader: `
+        uniform vec3 uCor;
+        varying vec3 n;
+
+        void main() {
+          float borda = pow(max(0.0, 0.72 - abs(n.z)), 3.0);
+          gl_FragColor = vec4(uCor, borda * 0.16);
+          #include <colorspace_fragment>
+        }
+      `,
     }),
   )
   halo.renderOrder = -2
   bloch.add(halo)
 
-  const fino = new THREE.LineBasicMaterial({ color: cor, transparent: true, opacity: 0.26 })
-  const forte = new THREE.LineBasicMaterial({ color: cor, transparent: true, opacity: 0.72 })
+  const fino = new THREE.LineBasicMaterial({ color: cor, transparent: true, opacity: 0.44 })
+  const forte = new THREE.LineBasicMaterial({ color: cor, transparent: true, opacity: 0.76 })
   for (let k = -2; k <= 2; k++) {
     if (k === 0) continue
     const altura = Math.sin((k * Math.PI) / 6)
@@ -219,7 +247,7 @@ export function criarSimuladorBloch(
   eixoPorta.visible = false
   bloch.add(eixoPorta)
 
-  const corVetor = lerCor('--sim-vetor', '#6dffbf')
+  const corVetor = lerCor('--sim-vetor', '#183752')
   const aura = new THREE.Mesh(
     new THREE.SphereGeometry(0.1, 16, 12),
     new THREE.MeshBasicMaterial({ color: corVetor, transparent: true, opacity: 0.32, depthWrite: false }),
@@ -401,6 +429,38 @@ export function criarSimuladorBloch(
     eixoPorta.visible = false
   }
 
+  const cancelarPortas = () => {
+    fila.length = 0
+    transicao = null
+    esconderEixo()
+  }
+
+  const definirInicio = (inicio: InicioCircuito) => {
+    cancelarPortas()
+    const [a, b] = inicio.tipo === 'preparado'
+      ? SPINORES[inicio.estado]()
+      : [cplx(Math.cos(inicio.theta / 2)), girar(cplx(Math.sin(inicio.theta / 2)), inicio.phi)]
+    alpha = a
+    beta = b
+    ultimoResultado = null
+  }
+
+  const aplicarPortaAoEstado = (porta: PortaQuantica) => {
+    const [a, b] = normalizarSpinor(...aplicarMatriz(porta, alpha, beta))
+    alpha = a
+    beta = b
+    ultimoResultado = null
+  }
+
+  const colapsarEstado = (sorteio: number) => {
+    atualizarEstado()
+    const resultado: '0' | '1' = sorteio < probabilidadeZero() ? '0' : '1'
+    alpha = resultado === '0' ? cplx(1) : cplx(0)
+    beta = resultado === '0' ? cplx(0) : cplx(1)
+    ultimoResultado = resultado
+    return resultado
+  }
+
   const iniciarProxima = () => {
     const porta = fila.shift()
     if (!porta) {
@@ -423,9 +483,7 @@ export function criarSimuladorBloch(
 
   const concluirPorta = () => {
     if (!transicao) return
-    const [a, b] = normalizarSpinor(...aplicarMatriz(transicao.porta, alpha, beta))
-    alpha = a
-    beta = b
+    aplicarPortaAoEstado(transicao.porta)
     transicao = null
     esconderEixo()
     atualizarEstado()
@@ -539,11 +597,11 @@ export function criarSimuladorBloch(
     intersecao?.observe(host)
     document.addEventListener('visibilitychange', sincronizar)
     renderer.domElement.addEventListener('webglcontextlost', contextoPerdido)
-    cor.set(lerCor('--sim-esfera', '#5ca87c'))
-    fino.color.set(lerCor('--sim-grade', '#b7e5ba'))
+    cor.set(lerCor('--sim-esfera', '#c8dbef'))
+    fino.color.set(lerCor('--sim-grade', '#183752'))
     forte.color.copy(fino.color)
-    eixoPortaMat.color.set('#ffffff')
-    preencherRastro(new THREE.Color(lerCor('--sim-fundo', '#0a1f18')), new THREE.Color(lerCor('--sim-rastro', '#34c98c')))
+    eixoPortaMat.color.set(lerCor('--sim-eixo-porta', '#ffffff'))
+    preencherRastro(new THREE.Color(lerCor('--sim-fundo', '#8ba9c8')), new THREE.Color(lerCor('--sim-rastro', '#2d6398')))
     ajustarTamanho(host.clientWidth, host.clientHeight)
     sincronizar()
     notificar(true)
@@ -561,13 +619,7 @@ export function criarSimuladorBloch(
       notificar(true)
     },
     preparar(estado: EstadoPreparado) {
-      fila.length = 0
-      transicao = null
-      esconderEixo()
-      const [a, b] = SPINORES[estado]()
-      alpha = a
-      beta = b
-      ultimoResultado = null
+      definirInicio({ tipo: 'preparado', estado })
       atualizarEstado()
       limparRastro(estadoAtual)
       notificar(true)
@@ -575,37 +627,39 @@ export function criarSimuladorBloch(
     },
     /** Coloca o qubit em cos(θ/2)|0⟩ + e^(iφ) sen(θ/2)|1⟩. */
     definirAngulos(theta: number, phi: number) {
-      fila.length = 0
-      transicao = null
-      esconderEixo()
-      alpha = cplx(Math.cos(theta / 2))
-      beta = girar(cplx(Math.sin(theta / 2)), phi)
-      ultimoResultado = null
+      definirInicio({ tipo: 'angulos', theta, phi })
       atualizarEstado()
       empurrarRastro(estadoAtual)
       notificar(true)
       sincronizar()
     },
-    medir() {
-      // Se uma porta está em curso, conclui o estado unitário dela antes de medir.
-      if (transicao) {
-        const [a, b] = normalizarSpinor(...aplicarMatriz(transicao.porta, alpha, beta))
-        alpha = a
-        beta = b
-        transicao = null
-        esconderEixo()
-      }
-      fila.length = 0
-      atualizarEstado()
-      const resultado: '0' | '1' = Math.random() < probabilidadeZero() ? '0' : '1'
-      alpha = resultado === '0' ? cplx(1) : cplx(0)
-      beta = resultado === '0' ? cplx(0) : cplx(1)
-      ultimoResultado = resultado
+    medir(sorteio = Math.random()) {
+      // O circuito inclui a porta em curso e todas as portas que já entraram na fila.
+      if (transicao) aplicarPortaAoEstado(transicao.porta)
+      fila.forEach(aplicarPortaAoEstado)
+      cancelarPortas()
+      const resultado = colapsarEstado(sorteio)
       atualizarEstado()
       limparRastro(estadoAtual)
       notificar(true)
       sincronizar()
       return resultado
+    },
+    reexecutarCircuito(inicio: InicioCircuito, passos: readonly PassoCircuito[]) {
+      definirInicio(inicio)
+      const atualizados = passos.map((passo) => {
+        if (passo.tipo === 'porta') {
+          aplicarPortaAoEstado(passo.porta)
+          return passo
+        }
+        // Reutiliza o sorteio, com a probabilidade do circuito editado.
+        return { ...passo, resultado: colapsarEstado(passo.sorteio) }
+      })
+      atualizarEstado()
+      limparRastro(estadoAtual)
+      notificar(true)
+      sincronizar()
+      return atualizados
     },
     setPrecessao(valor: boolean) {
       precessando = valor

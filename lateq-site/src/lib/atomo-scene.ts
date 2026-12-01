@@ -72,7 +72,7 @@ export function criarAtomo(host: HTMLElement, onFailure: () => void) {
 
   const aplicarCores = () => {
     const estilos = getComputedStyle(host)
-    cor.set(estilos.getPropertyValue('--arte-cor').trim() || '#0d7053')
+    cor.set(estilos.getPropertyValue('--arte-cor').trim() || '#2d6398')
     const corNucleo = estilos.getPropertyValue('--arte-nucleo').trim()
     if (corNucleo) nucleo.material.color.set(corNucleo)
     else nucleo.material.color.copy(cor)
