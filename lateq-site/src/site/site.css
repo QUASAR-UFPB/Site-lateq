@@ -1740,10 +1740,10 @@ a.professor-lattes:is(:hover, :focus-visible) {
 }
 .footer-parceiros ul {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
   gap: 0.4rem clamp(0.65rem, 1.3vw, 1.05rem);
-  max-width: 38rem;
+  max-width: 45rem;
   margin: 0;
   padding: 0;
   color: var(--muted);
@@ -1769,9 +1769,11 @@ a.professor-lattes:is(:hover, :focus-visible) {
   object-fit: contain;
 }
 .footer-parceiros .icon {
-  flex: none;
+  display: inline-block;
   width: 0.85em;
   height: 0.85em;
+  margin-left: 0.18em;
+  vertical-align: -0.1em;
 }
 
 @media (max-width: 900px) {
@@ -1782,12 +1784,16 @@ a.professor-lattes:is(:hover, :focus-visible) {
     grid-column: 1 / -1;
   }
   .footer-parceiros ul {
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: none;
   }
 }
 
 @media (max-width: 540px) {
   .footer-inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .footer-parceiros ul {
     grid-template-columns: minmax(0, 1fr);
   }
   .footer .lateq-sub {

@@ -18,6 +18,7 @@ const assets = [
   'assets/logo-lic-branco.png',
   'assets/logo-quasar-branco.png',
   'assets/logo-ufpb.png',
+  'assets/logo-unicamp.png',
   'assets/membros/grupo.jpg',
   'assets/professores/cicero.jpg',
   'assets/professores/daniel-retrato.png',

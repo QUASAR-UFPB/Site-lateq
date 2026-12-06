@@ -58,6 +58,13 @@ const parceiros = [
     largura: 45,
     altura: 22,
   },
+  {
+    nome: 'Universidade Estadual de Campinas (Unicamp)',
+    href: 'https://www.unicamp.br/',
+    logo: 'logo-unicamp.png',
+    largura: 41,
+    altura: 36,
+  },
 ]
 
 const videos = [
@@ -270,9 +277,11 @@ export function Site() {
                 <ul role="list" aria-labelledby="parceiros-titulo">
                   {parceiros.map(({ nome, href, logo, largura, altura }) => (
                     <li key={href}>
-                      <ExternalLink href={href}>
+                      <ExternalLink href={href} hideIcon>
                         <img src={'/assets/' + logo} width={largura} height={altura} alt="" loading="lazy" decoding="async" />
-                        <span>{nome}</span>
+                        <span>
+                          {nome} <Icon name="arrow-out" />
+                        </span>
                       </ExternalLink>
                     </li>
                   ))}

@@ -612,6 +612,11 @@ describe('site do LATEQ', () => {
     expect(linkLic).toHaveAttribute('href', 'https://www.iar.unicamp.br/pesquisa/laboratorio-de-imagem-cientifica-lic/')
     expect(linkLic).toHaveAttribute('target', '_blank')
     expect(linkLic.querySelector('img[src="/assets/logo-lic-branco.png"]')).toBeInTheDocument()
+
+    const linkUnicamp = within(parceiros).getByRole('link', { name: /Universidade Estadual de Campinas \(Unicamp\)/i })
+    expect(linkUnicamp).toHaveAttribute('href', 'https://www.unicamp.br/')
+    expect(linkUnicamp).toHaveAttribute('target', '_blank')
+    expect(linkUnicamp.querySelector('img[src="/assets/logo-unicamp.png"]')).toBeInTheDocument()
   })
 
   it.each([
