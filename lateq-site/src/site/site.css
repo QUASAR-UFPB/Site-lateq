@@ -852,6 +852,8 @@ img {
   z-index: 2;
 }
 .professor-foto {
+  flex: none;
+  width: 100%;
   aspect-ratio: 4 / 5;
   overflow: hidden;
   background: transparent;
@@ -880,6 +882,7 @@ img {
   content: '';
   position: absolute;
   inset: 0;
+  z-index: 1;
   pointer-events: none;
   background: linear-gradient(
     to bottom,
@@ -889,6 +892,8 @@ img {
   );
 }
 .professor-foto img {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
