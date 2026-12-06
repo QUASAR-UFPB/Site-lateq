@@ -854,7 +854,39 @@ img {
 .professor-foto {
   aspect-ratio: 4 / 5;
   overflow: hidden;
-  background: var(--tom-escuro);
+  background: transparent;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 65%,
+    rgb(0 0 0 / 0.92) 72%,
+    rgb(0 0 0 / 0.72) 80%,
+    rgb(0 0 0 / 0.42) 88%,
+    rgb(0 0 0 / 0.14) 95%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 65%,
+    rgb(0 0 0 / 0.92) 72%,
+    rgb(0 0 0 / 0.72) 80%,
+    rgb(0 0 0 / 0.42) 88%,
+    rgb(0 0 0 / 0.14) 95%,
+    transparent 100%
+  );
+}
+.professor-foto::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    transparent 58%,
+    color-mix(in oklab, var(--tom-escuro) 34%, transparent) 78%,
+    color-mix(in oklab, var(--tom-escuro) 68%, transparent) 100%
+  );
 }
 .professor-foto img {
   display: block;
@@ -878,7 +910,8 @@ img {
   flex-direction: column;
   align-items: flex-start;
   gap: 0.65rem;
-  padding: clamp(0.75rem, 1.6vw, 1.15rem);
+  margin-top: -0.45rem;
+  padding: clamp(0.55rem, 1.3vw, 0.9rem) clamp(0.75rem, 1.6vw, 1.15rem) clamp(0.75rem, 1.6vw, 1.15rem);
 }
 .professor :is(h3, h4) {
   margin: 0;
@@ -1892,6 +1925,13 @@ a.professor-lattes:is(:hover, :focus-visible) {
     background-image: none;
   }
   .membros-aurora {
+    display: none;
+  }
+  .professor-foto {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .professor-foto::after {
     display: none;
   }
   .lateq-marca {
