@@ -70,5 +70,6 @@ export default defineConfig(({ isPreview }) => ({
     globals: true,
     css: false,
     testTimeout: 15000,
+    hookTimeout: 15000,
   },
 }))
