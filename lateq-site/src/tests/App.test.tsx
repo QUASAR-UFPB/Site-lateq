@@ -42,7 +42,7 @@ describe('site do LATEQ', () => {
     const aprendizado = screen.getByRole('region', { name: 'Recursos de aprendizagem' })
     const algoritmos = screen.getByRole('region', { name: 'Demonstrações de algoritmos quânticos' })
     const simulador = screen.getByRole('region', { name: nomeSimulador })
-    const noticias = screen.getByRole('region', { name: 'Notícias' })
+    const noticias = screen.getByRole('region', { name: 'Vídeos e notícias' })
     const principal = screen.getByRole('main')
     const contato = within(rodape).getByRole('group', { name: 'Fale com o LATEQ' })
     expect(professores.previousElementSibling).toBe(sobre)
@@ -59,10 +59,11 @@ describe('site do LATEQ', () => {
     expect(within(contato).getByRole('link', { name: 'leandro@ci.ufpb.br' })).toHaveAttribute('href', 'mailto:leandro@ci.ufpb.br')
   })
 
-  it('mostra os cinco professores com retratos e funções', () => {
+  it('mostra os cinco professores e os pesquisadores associados com retratos e funções', () => {
     renderAt('/')
     const secao = within(screen.getByRole('region', { name: 'Professores' }))
-    const perfis = secao.getAllByRole('listitem').map((perfil) => within(perfil))
+    const listaDocentes = within(secao.getByRole('list', { name: 'Professores' }))
+    const perfis = listaDocentes.getAllByRole('listitem').map((perfil) => within(perfil))
     const nomes = [
       'Leandro Carlos de Souza',
       'Daniel Faustino Lacerda de Souza',
@@ -77,7 +78,37 @@ describe('site do LATEQ', () => {
     })
     expect(perfis[0].getByText('Coordenador')).toBeInTheDocument()
     expect(perfis[1].getByText('Vice-coordenador')).toBeInTheDocument()
-    expect(secao.getAllByText('Colaborador')).toHaveLength(3)
+    expect(listaDocentes.getAllByText('Colaborador')).toHaveLength(3)
+
+    expect(secao.getByRole('heading', { level: 3, name: 'Pesquisadores associados' })).toBeInTheDocument()
+    expect(secao.getByText('Linha de pesquisa em cultura e informação quântica.')).toBeInTheDocument()
+    const listaAssociados = within(secao.getByRole('list', { name: 'Pesquisadores associados' }))
+    const associados = listaAssociados.getAllByRole('listitem').map((perfil) => within(perfil))
+    expect(associados).toHaveLength(2)
+
+    expect(associados[0].getByRole('heading', { level: 4, name: 'Jane de Almeida, Ph.D.' })).toBeInTheDocument()
+    expect(associados[0].getByText('Pesquisadora associada')).toBeInTheDocument()
+    expect(associados[0].getByText('Professora Associada da PUC-SP e Unicamp')).toBeInTheDocument()
+    expect(associados[0].getByRole('img', { name: 'Retrato de Jane de Almeida, Ph.D.' })).toHaveAttribute(
+      'src',
+      '/assets/professores/jane.jpg',
+    )
+    expect(associados[0].getByRole('link', { name: /Currículo Lattes/i })).toHaveAttribute(
+      'href',
+      'https://busca-cv-lattes.cnpq.br/curriculo/8328548533414301',
+    )
+
+    expect(associados[1].getByRole('heading', { level: 4, name: 'Cicero Inacio da Silva, Ph.D.' })).toBeInTheDocument()
+    expect(associados[1].getByText('Pesquisador associado')).toBeInTheDocument()
+    expect(associados[1].getByText('Professor Associado da Escola Paulista de Medicina/Unifesp')).toBeInTheDocument()
+    expect(associados[1].getByRole('img', { name: 'Retrato de Cicero Inacio da Silva, Ph.D.' })).toHaveAttribute(
+      'src',
+      '/assets/professores/cicero.jpg',
+    )
+    expect(associados[1].getByRole('link', { name: /Currículo Lattes/i })).toHaveAttribute(
+      'href',
+      'https://busca-cv-lattes.cnpq.br/curriculo/3383998229403423',
+    )
   })
 
   it('exporta o circuito montado e copia o código da janela', async () => {
@@ -418,10 +449,21 @@ describe('site do LATEQ', () => {
     expect(modal.getByText(aulas + ' de ' + aulas + ' aulas concluídas')).toBeVisible()
   })
 
-  it('exibe as duas notícias lado a lado com título e imagem na seção Notícias', () => {
+  it('exibe os vídeos e as notícias na imprensa na seção Vídeos e notícias', () => {
     renderAt('/fundo')
-    const noticias = screen.getByRole('region', { name: 'Notícias' })
-    const chegada = within(noticias).getByRole('link', {
+    const noticias = screen.getByRole('region', { name: 'Vídeos e notícias' })
+    const videos = within(noticias).getByRole('group', { name: 'Vídeos' })
+
+    const cultura = within(videos).getByRole('link', { name: /Cultura Quântica/i })
+    expect(cultura).toHaveAttribute('href', 'https://www.youtube.com/watch?v=85yYdpg7Tec')
+    expect(cultura.querySelector('img[src="/assets/videos/cultura-quantica.webp"]')).toBeInTheDocument()
+
+    const conversas = within(videos).getByRole('link', { name: /Conversas Quânticas na SNCT 2025/i })
+    expect(conversas).toHaveAttribute('href', 'https://www.youtube.com/live/tR9rvEtGMro')
+    expect(conversas.querySelector('img[src="/assets/videos/conversas-quanticas.webp"]')).toBeInTheDocument()
+
+    const imprensa = within(noticias).getByRole('group', { name: 'Na imprensa' })
+    const chegada = within(imprensa).getByRole('link', {
       name: /Equipamentos de dois computadores quânticos chegam a João Pessoa/i,
     })
     expect(chegada).toHaveAttribute(
@@ -430,7 +472,7 @@ describe('site do LATEQ', () => {
     )
     expect(chegada.querySelector('img[src="/assets/computador-quantico-pb.jpg"]')).toBeInTheDocument()
 
-    const ciquanta = within(noticias).getByRole('link', {
+    const ciquanta = within(imprensa).getByRole('link', {
       name: /Ciquanta detalha plano de acesso a computadores quânticos para empresas/i,
     })
     expect(ciquanta).toHaveAttribute(
@@ -565,6 +607,11 @@ describe('site do LATEQ', () => {
     expect(linkQuasar).toHaveAttribute('href', 'https://www.instagram.com/ufpbquantum')
     expect(linkQuasar).toHaveAttribute('target', '_blank')
     expect(linkQuasar.querySelector('img[src="/assets/logo-quasar-branco.png"]')).toBeInTheDocument()
+
+    const linkLic = within(parceiros).getByRole('link', { name: /Laboratório de Imagem Científica \(LIC\)/i })
+    expect(linkLic).toHaveAttribute('href', 'https://www.iar.unicamp.br/pesquisa/laboratorio-de-imagem-cientifica-lic/')
+    expect(linkLic).toHaveAttribute('target', '_blank')
+    expect(linkLic.querySelector('img[src="/assets/logo-lic-branco.png"]')).toBeInTheDocument()
   })
 
   it.each([

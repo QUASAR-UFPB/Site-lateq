@@ -869,6 +869,9 @@ img {
 .professor-foto[data-recorte='centralizado'] img {
   object-position: center 24%;
 }
+.professor-foto[data-recorte='topo'] img {
+  object-position: center 12%;
+}
 .professor-corpo {
   display: flex;
   flex: 1;
@@ -877,13 +880,20 @@ img {
   gap: 0.65rem;
   padding: clamp(0.75rem, 1.6vw, 1.15rem);
 }
-.professor h3 {
+.professor :is(h3, h4) {
   margin: 0;
   color: var(--fg);
   font-size: clamp(0.92rem, 1.4vw, 1.1rem);
   font-weight: 700;
   letter-spacing: -0.015em;
   line-height: 1.3;
+  text-wrap: pretty;
+}
+.professor .professor-afiliacao {
+  margin: -0.15rem 0 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.45;
   text-wrap: pretty;
 }
 .professor .professor-funcao {
@@ -958,6 +968,30 @@ a.professor-lattes:is(:hover, :focus-visible) {
   }
 }
 
+.professores-associados {
+  margin-top: clamp(3.25rem, 5.5vw, 4.25rem);
+  padding-top: clamp(2.5rem, 4.5vw, 3.25rem);
+  border-top: 1px solid var(--line);
+}
+.professores-subtitulo {
+  margin: 0 0 0.45rem;
+  font-size: clamp(1.35rem, 2.3vw, 1.65rem);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: var(--fg);
+}
+.professores-area {
+  margin: 0 auto;
+  max-width: 46ch;
+  color: var(--muted);
+  font-size: 0.96875rem;
+  line-height: 1.6;
+}
+.professores-lista--associados {
+  margin-top: clamp(1.5rem, 3vw, 2.15rem);
+}
+
 @media (width > 1040px) {
   .professores > .wrap {
     width: min(1248px, 100% - 3rem);
@@ -973,9 +1007,21 @@ a.professor-lattes:is(:hover, :focus-visible) {
   }
 }
 
+@media (width > 700px) {
+  .professores-lista.professores-lista--associados {
+    --largura-professor: min(17.25rem, calc((100% - var(--espaco-professores)) / 2));
+  }
+}
+
 @media (max-width: 700px) {
   .professores-lista {
     --largura-professor: calc((100% - var(--espaco-professores)) / 2);
+  }
+  .professor .professor-funcao {
+    border-radius: 0.5rem;
+    font-size: 0.65rem;
+    padding: 0.24rem 0.42rem;
+    gap: 0.26rem;
   }
 }
 
@@ -1087,6 +1133,11 @@ a.professor-lattes:is(:hover, :focus-visible) {
   color: inherit;
   text-decoration: none;
 }
+.noticia-midia {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.5rem;
+}
 .noticia-link img {
   display: block;
   width: 100%;
@@ -1094,6 +1145,43 @@ a.professor-lattes:is(:hover, :focus-visible) {
   aspect-ratio: 16 / 10;
   object-fit: cover;
   border-radius: 0.5rem;
+}
+.noticia-midia img {
+  border-radius: 0;
+}
+.video-quadro {
+  aspect-ratio: 16 / 9;
+  background: var(--tom-escuro);
+}
+.video-quadro img {
+  aspect-ratio: 16 / 9;
+}
+.video-selo {
+  position: absolute;
+  left: 0.65rem;
+  bottom: 0.65rem;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.72rem;
+  border: 1px solid var(--d-line);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--tom-escuro) 90%, transparent);
+  color: var(--claro);
+  font-size: 0.75rem;
+  font-weight: 650;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.video-selo .icon {
+  width: 0.95em;
+  height: 0.95em;
+}
+.noticia-link:is(:hover, :focus-visible) .video-selo {
+  background: var(--tom-intenso);
+  border-color: color-mix(in oklab, var(--claro) 45%, transparent);
 }
 .noticia-fonte {
   display: block;
@@ -1113,6 +1201,28 @@ a.professor-lattes:is(:hover, :focus-visible) {
 .noticia-link:hover .noticia-titulo {
   color: var(--acento);
   text-decoration: none;
+}
+.noticia .noticia-resumo {
+  margin: 0;
+  max-width: none;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+.noticias-imprensa {
+  margin-top: clamp(2.75rem, 5vw, 3.75rem);
+  padding-top: clamp(2.25rem, 4vw, 3rem);
+  border-top: 1px solid var(--line);
+}
+.noticias-subtitulo {
+  margin: 0 auto 1.5rem;
+  max-width: 56rem;
+  font-size: clamp(1.25rem, 2vw, 1.45rem);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  text-align: left;
+  color: var(--fg);
 }
 
 .recurso-tag {
@@ -1724,6 +1834,9 @@ a.professor-lattes:is(:hover, :focus-visible) {
     grid-template-columns: 1fr;
     max-width: 26rem;
   }
+  .noticias-subtitulo {
+    max-width: 26rem;
+  }
 
   .wrap,
   .hero-grid,
@@ -1767,6 +1880,8 @@ a.professor-lattes:is(:hover, :focus-visible) {
   .qubit-porta,
   .qubit-remover-passo,
   .qubit-barra span,
+  .video-selo,
+  .noticia-titulo,
   .simulador-palco :is(.qubit-renderer, .qubit-labels) {
     transition: none;
   }
