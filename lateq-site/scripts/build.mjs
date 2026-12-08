@@ -81,6 +81,7 @@ const csp = [
   "base-uri 'none'",
   "object-src 'none'",
   "frame-ancestors 'none'",
+  "frame-src https://www.youtube-nocookie.com",
   "form-action 'none'",
   "connect-src 'self'",
   "script-src 'self'",

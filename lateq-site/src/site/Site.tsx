@@ -5,6 +5,7 @@ import { GaleriaMembros } from '../components/GaleriaMembros'
 import { Professores } from '../components/Professores'
 import { RamificacoesHero } from '../components/RamificacoesHero'
 import { RecursosQuanticos } from '../components/recursos/RecursosQuanticos'
+import { Noticias } from './Noticias'
 import { useScrollMotion } from './useScrollMotion'
 
 const exibirMembros = false
@@ -64,58 +65,6 @@ const parceiros = [
     logo: 'logo-unicamp.png',
     largura: 41,
     altura: 36,
-  },
-]
-
-const videos = [
-  {
-    titulo: 'Cultura Quântica',
-    href: 'https://www.youtube.com/watch?v=85yYdpg7Tec',
-    imagem: '/assets/videos/cultura-quantica.webp',
-    alt: 'Instalação artística com gaiolas metálicas suspensas no minidocumentário Cultura Quântica',
-    duracao: '9 min',
-    veiculo: 'LIC · Minidoc',
-    dataIso: '2024-12-08',
-    dataTexto: '8 dez. 2024',
-    resumo:
-      'Minidocumentário dirigido por Jane de Almeida e produzido por Cicero Inacio da Silva com entrevistas de pesquisadores brasileiros da área quântica.',
-  },
-  {
-    titulo: 'Conversas Quânticas na SNCT 2025',
-    href: 'https://www.youtube.com/live/tR9rvEtGMro',
-    imagem: '/assets/videos/conversas-quanticas.webp',
-    alt: 'Mesa de debate com Jane de Almeida e Leandro Carlos de Souza na Semana Nacional de Ciência e Tecnologia em João Pessoa',
-    duracao: '36 min',
-    veiculo: 'SECITEC João Pessoa · SNCT 2025',
-    dataIso: '2025-10-31',
-    dataTexto: '31 out. 2025',
-    resumo:
-      'Mesa gravada em João Pessoa com participação de Leandro Carlos de Souza e Jane de Almeida sobre ciência, cultura e tecnologias quânticas.',
-  },
-]
-
-const noticiasImprensa = [
-  {
-    titulo: 'Equipamentos de dois computadores quânticos chegam a João Pessoa',
-    href: 'https://paraiba.pb.gov.br/diretas/secretaria-da-ciencia-tecnologia-inovacao-e-ensino-superior/noticias/lucas-ribeiro-recebe-primeiros-computadores-quanticos-da-america-latina-na-paraiba',
-    imagem: '/assets/computador-quantico-pb.jpg',
-    largura: 984,
-    altura: 738,
-    alt: 'Caixas com equipamentos em um contêiner aberto na chegada a João Pessoa',
-    veiculo: 'Governo da Paraíba',
-    dataIso: '2026-11-16',
-    dataTexto: '16 nov. 2026',
-  },
-  {
-    titulo: 'Ciquanta detalha plano de acesso a computadores quânticos para empresas',
-    href: 'https://paraibabusiness.com.br/ciquanta-abrira-computadores-quanticos-para-empresas-da-paraiba-e-negocia-parcerias-com-bancos/',
-    imagem: '/assets/ciquanta-empresas-pb.webp',
-    largura: 1200,
-    altura: 675,
-    alt: 'Fachada do Centro Internacional de Computação e Tecnologias Quânticas (Ciquanta), em João Pessoa',
-    veiculo: 'Paraíba Business',
-    dataIso: '2026-11-18',
-    dataTexto: '18 nov. 2026',
   },
 ]
 
@@ -211,54 +160,7 @@ export function Site() {
               irAoAprendizado={() => irPara('aprendizado')}
             />
 
-            <section className="section" id="noticias" tabIndex={-1} aria-labelledby="noticias-titulo">
-              <div className="wrap">
-                <h2 id="noticias-titulo">
-                  Vídeos e notícias
-                </h2>
-                <div className="noticias-lista videos-lista" role="group" aria-label="Vídeos">
-                  {videos.map(({ titulo, href, imagem, alt, duracao, veiculo, dataIso, dataTexto, resumo }) => (
-                    <article className="noticia" data-reveal key={href}>
-                      <ExternalLink className="noticia-link" href={href} hideIcon>
-                        <div className="noticia-midia video-quadro">
-                          <img src={imagem} width="1280" height="720" alt={alt} loading="lazy" decoding="async" />
-                          <span className="video-selo">
-                            <Icon name="play" /> Assistir · {duracao}
-                          </span>
-                        </div>
-                        <span className="noticia-fonte">
-                          {veiculo} · <time dateTime={dataIso}>{dataTexto}</time>
-                        </span>
-                        <h3 className="noticia-titulo">
-                          {titulo} <Icon name="arrow-out" />
-                        </h3>
-                        <p className="noticia-resumo">{resumo}</p>
-                      </ExternalLink>
-                    </article>
-                  ))}
-                </div>
-                <div className="noticias-imprensa">
-                  <h3 className="noticias-subtitulo" id="imprensa-titulo">Na imprensa</h3>
-                  <div className="noticias-lista" role="group" aria-labelledby="imprensa-titulo">
-                    {noticiasImprensa.map(({ titulo, href, imagem, largura, altura, alt, veiculo, dataIso, dataTexto }) => (
-                      <article className="noticia" data-reveal key={href}>
-                        <ExternalLink className="noticia-link" href={href} hideIcon>
-                          <div className="noticia-midia">
-                            <img src={imagem} width={largura} height={altura} alt={alt} loading="lazy" decoding="async" />
-                          </div>
-                          <span className="noticia-fonte">
-                            {veiculo} · <time dateTime={dataIso}>{dataTexto}</time>
-                          </span>
-                          <h4 className="noticia-titulo">
-                            {titulo} <Icon name="arrow-out" />
-                          </h4>
-                        </ExternalLink>
-                      </article>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
+            <Noticias />
           </main>
 
           <footer className="footer fundo-quantico" id="parceiros" tabIndex={-1}>

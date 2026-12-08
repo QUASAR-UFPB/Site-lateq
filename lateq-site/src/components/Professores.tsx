@@ -56,9 +56,9 @@ const professores: PerfilProfessor[] = [
     lattes: 'https://busca-cv-lattes.cnpq.br/curriculo/0721450925602821',
   },
   {
-    nome: 'Jane de Almeida, Ph.D.',
-    funcao: 'Pesquisadora associada',
-    afiliacao: 'Professora Associada da PUC-SP e Unicamp',
+    nome: 'Jane de Almeida',
+    funcao: 'Pesq. Associada',
+    afiliacao: 'PUC-SP e Unicamp',
     foto: 'jane.jpg',
     largura: 600,
     altura: 750,
@@ -66,9 +66,9 @@ const professores: PerfilProfessor[] = [
     lattes: 'https://busca-cv-lattes.cnpq.br/curriculo/8328548533414301',
   },
   {
-    nome: 'Cicero Inacio da Silva, Ph.D.',
-    funcao: 'Pesquisador associado',
-    afiliacao: 'Professor Associado da Escola Paulista de Medicina/Unifesp',
+    nome: 'Cicero Inacio da Silva',
+    funcao: 'Pesq. Associado',
+    afiliacao: 'EPM/Uniesp',
     foto: 'cicero.jpg',
     largura: 600,
     altura: 750,
@@ -81,7 +81,11 @@ function CartaoProfessor({ perfil }: { perfil: PerfilProfessor }) {
   const { nome, funcao, afiliacao, foto, largura, altura, recorte, lattes } = perfil
 
   return (
-    <li className="professor fundo-quantico" data-coordenacao={funcao === 'Coordenador' || funcao === 'Vice-coordenador' || undefined}>
+    <li
+      className="professor fundo-quantico"
+      data-coordenacao={funcao === 'Coordenador' || funcao === 'Vice-coordenador' || undefined}
+      data-afiliacao={afiliacao ? '' : undefined}
+    >
       <RamificacoesHero mostrarMolecula={false} areaPorParticula={5500} />
       <div className="professor-foto" data-recorte={recorte}>
         <img
@@ -94,9 +98,8 @@ function CartaoProfessor({ perfil }: { perfil: PerfilProfessor }) {
         />
       </div>
       <div className="professor-corpo">
-        <p className="professor-funcao">{funcao}</p>
+        <p className="professor-funcao">{afiliacao ? `${funcao} · ${afiliacao}` : funcao}</p>
         <h3>{nome}</h3>
-        {afiliacao && <p className="professor-afiliacao">{afiliacao}</p>}
         {lattes
           ? <ExternalLink href={lattes} className="professor-lattes">Currículo Lattes</ExternalLink>
           : <span className="professor-lattes">Currículo Lattes em breve</span>}

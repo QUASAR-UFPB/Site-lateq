@@ -1,4 +1,4 @@
-﻿import { useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useGSAP } from '@gsap/react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -179,7 +179,7 @@ export function useScrollMotion(secoes: string[]) {
     if (conteudo) observador?.observe(conteudo)
 
     const limparHover: (() => void)[] = []
-    el.querySelectorAll<HTMLAnchorElement>('.noticia-link').forEach((link) => {
+    el.querySelectorAll<HTMLElement>('.publicacao-link').forEach((link) => {
       const imagem = link.querySelector('img')
       if (!imagem) return
       const entrar = () => {

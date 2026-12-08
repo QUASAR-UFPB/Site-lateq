@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import App from '../App'
@@ -70,8 +70,8 @@ describe('site do LATEQ', () => {
       'Derzu Omaia',
       'Guido Lemos de Souza Filho',
       'Lincoln David Nery e Silva',
-      'Jane de Almeida, Ph.D.',
-      'Cicero Inacio da Silva, Ph.D.',
+      'Jane de Almeida',
+      'Cicero Inacio da Silva',
     ]
     expect(perfis).toHaveLength(nomes.length)
     nomes.forEach((nome, i) => {
@@ -83,9 +83,10 @@ describe('site do LATEQ', () => {
     expect(lista.getAllByText('Colaborador')).toHaveLength(3)
     expect(secao.queryByRole('heading', { name: 'Pesquisadores associados' })).not.toBeInTheDocument()
 
-    expect(perfis[5].getByText('Pesquisadora associada')).toBeInTheDocument()
-    expect(perfis[5].getByText('Professora Associada da PUC-SP e Unicamp')).toBeInTheDocument()
-    expect(perfis[5].getByRole('img', { name: 'Retrato de Jane de Almeida, Ph.D.' })).toHaveAttribute(
+    expect(perfis[5].getByText('Pesq. Associada · PUC-SP e Unicamp', {
+      selector: '.professor-funcao',
+    })).toBeInTheDocument()
+    expect(perfis[5].getByRole('img', { name: 'Retrato de Jane de Almeida' })).toHaveAttribute(
       'src',
       '/assets/professores/jane.jpg',
     )
@@ -94,9 +95,10 @@ describe('site do LATEQ', () => {
       'https://busca-cv-lattes.cnpq.br/curriculo/8328548533414301',
     )
 
-    expect(perfis[6].getByText('Pesquisador associado')).toBeInTheDocument()
-    expect(perfis[6].getByText('Professor Associado da Escola Paulista de Medicina/Unifesp')).toBeInTheDocument()
-    expect(perfis[6].getByRole('img', { name: 'Retrato de Cicero Inacio da Silva, Ph.D.' })).toHaveAttribute(
+    expect(perfis[6].getByText('Pesq. Associado · EPM/Uniesp', {
+      selector: '.professor-funcao',
+    })).toBeInTheDocument()
+    expect(perfis[6].getByRole('img', { name: 'Retrato de Cicero Inacio da Silva' })).toHaveAttribute(
       'src',
       '/assets/professores/cicero.jpg',
     )
@@ -444,21 +446,40 @@ describe('site do LATEQ', () => {
     expect(modal.getByText(aulas + ' de ' + aulas + ' aulas concluídas')).toBeVisible()
   })
 
-  it('exibe os vídeos e as notícias na imprensa na seção Vídeos e notícias', () => {
+  it('coloca os vídeos acima das notícias e abre os players a partir das capas', async () => {
+    const usuario = userEvent.setup()
     renderAt('/fundo')
-    const noticias = screen.getByRole('region', { name: 'Vídeos e notícias' })
-    const videos = within(noticias).getByRole('group', { name: 'Vídeos' })
+    const secao = within(screen.getByRole('region', { name: 'Vídeos e notícias' }))
+    const noticias = secao.getByRole('region', { name: 'Notícias' })
+    const imprensa = within(within(noticias).getByRole('list', { name: 'Na imprensa' }))
+    expect(imprensa.getAllByRole('listitem')).toHaveLength(2)
+    const videos = secao.getByRole('region', { name: 'Vídeos' })
+    expect(noticias.previousElementSibling).toBe(videos)
+    const faixa = within(videos)
+    expect(faixa.getByRole('list', { name: 'Vídeos' })).toBeInTheDocument()
+    expect(faixa.getAllByRole('button')).toHaveLength(2)
+    expect(screen.queryByTitle(/^Vídeo:/)).not.toBeInTheDocument()
 
-    const cultura = within(videos).getByRole('link', { name: /Cultura Quântica/i })
-    expect(cultura).toHaveAttribute('href', 'https://www.youtube.com/watch?v=85yYdpg7Tec')
-    expect(cultura.querySelector('img[src="/assets/videos/cultura-quantica.webp"]')).toBeInTheDocument()
+    for (const [titulo, duracao, imagem, id, href] of [
+      ['Cultura Quântica', '9 min', 'cultura-quantica.webp', '85yYdpg7Tec', 'https://www.youtube.com/watch?v=85yYdpg7Tec'],
+      ['Conversas Quânticas na SNCT 2025', '36 min', 'conversas-quanticas.webp', 'tR9rvEtGMro', 'https://www.youtube.com/live/tR9rvEtGMro'],
+    ]) {
+      const botao = faixa.getByRole('button', { name: 'Assistir ' + titulo + ', ' + duracao })
+      expect(botao.querySelector('img[src="/assets/videos/' + imagem + '"]')).toBeInTheDocument()
 
-    const conversas = within(videos).getByRole('link', { name: /Conversas Quânticas na SNCT 2025/i })
-    expect(conversas).toHaveAttribute('href', 'https://www.youtube.com/live/tR9rvEtGMro')
-    expect(conversas.querySelector('img[src="/assets/videos/conversas-quanticas.webp"]')).toBeInTheDocument()
+      await usuario.click(botao)
+      const player = within(screen.getByRole('dialog', { name: titulo }))
+      expect(player.getByTitle('Vídeo: ' + titulo)).toHaveAttribute(
+        'src',
+        'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&playsinline=1',
+      )
+      expect(player.getByRole('link', { name: 'Abrir no YouTube' })).toHaveAttribute('href', href)
+      await usuario.click(player.getByRole('button', { name: 'Fechar vídeo' }))
+      await waitFor(() => expect(screen.queryByTitle('Vídeo: ' + titulo)).not.toBeInTheDocument())
+      expect(botao).toHaveFocus()
+    }
 
-    const imprensa = within(noticias).getByRole('group', { name: 'Na imprensa' })
-    const chegada = within(imprensa).getByRole('link', {
+    const chegada = imprensa.getByRole('link', {
       name: /Equipamentos de dois computadores quânticos chegam a João Pessoa/i,
     })
     expect(chegada).toHaveAttribute(
@@ -467,7 +488,7 @@ describe('site do LATEQ', () => {
     )
     expect(chegada.querySelector('img[src="/assets/computador-quantico-pb.jpg"]')).toBeInTheDocument()
 
-    const ciquanta = within(imprensa).getByRole('link', {
+    const ciquanta = imprensa.getByRole('link', {
       name: /Ciquanta detalha plano de acesso a computadores quânticos para empresas/i,
     })
     expect(ciquanta).toHaveAttribute(
