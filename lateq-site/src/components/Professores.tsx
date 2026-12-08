@@ -55,9 +55,6 @@ const professores: PerfilProfessor[] = [
     altura: 625,
     lattes: 'https://busca-cv-lattes.cnpq.br/curriculo/0721450925602821',
   },
-]
-
-const pesquisadoresAssociados: PerfilProfessor[] = [
   {
     nome: 'Jane de Almeida, Ph.D.',
     funcao: 'Pesquisadora associada',
@@ -80,9 +77,8 @@ const pesquisadoresAssociados: PerfilProfessor[] = [
   },
 ]
 
-function CartaoProfessor({ perfil, nivelTitulo }: { perfil: PerfilProfessor; nivelTitulo: 'h3' | 'h4' }) {
+function CartaoProfessor({ perfil }: { perfil: PerfilProfessor }) {
   const { nome, funcao, afiliacao, foto, largura, altura, recorte, lattes } = perfil
-  const Titulo = nivelTitulo
 
   return (
     <li className="professor fundo-quantico" data-coordenacao={funcao === 'Coordenador' || funcao === 'Vice-coordenador' || undefined}>
@@ -99,7 +95,7 @@ function CartaoProfessor({ perfil, nivelTitulo }: { perfil: PerfilProfessor; niv
       </div>
       <div className="professor-corpo">
         <p className="professor-funcao">{funcao}</p>
-        <Titulo>{nome}</Titulo>
+        <h3>{nome}</h3>
         {afiliacao && <p className="professor-afiliacao">{afiliacao}</p>}
         {lattes
           ? <ExternalLink href={lattes} className="professor-lattes">Currículo Lattes</ExternalLink>
@@ -114,21 +110,12 @@ export function Professores() {
     <section className="section professores" id="professores" tabIndex={-1} aria-labelledby="professores-titulo">
       <RamificacoesHero mostrarMolecula={false} />
       <div className="wrap">
-        <h2 id="professores-titulo">Professores</h2>
+        <h2 id="professores-titulo">Professores e pesquisadores</h2>
         <ul className="professores-lista" role="list" aria-labelledby="professores-titulo">
           {professores.map((perfil) => (
-            <CartaoProfessor key={perfil.nome} perfil={perfil} nivelTitulo="h3" />
+            <CartaoProfessor key={perfil.nome} perfil={perfil} />
           ))}
         </ul>
-        <div className="professores-associados" data-reveal>
-          <h3 id="associados-titulo" className="professores-subtitulo">Pesquisadores associados</h3>
-          <p className="professores-area">Linha de pesquisa em cultura e informação quântica.</p>
-          <ul className="professores-lista professores-lista--associados" role="list" aria-labelledby="associados-titulo">
-            {pesquisadoresAssociados.map((perfil) => (
-              <CartaoProfessor key={perfil.nome} perfil={perfil} nivelTitulo="h4" />
-            ))}
-          </ul>
-        </div>
       </div>
     </section>
   )

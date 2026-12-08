@@ -812,7 +812,7 @@ img {
 }
 .professores-lista {
   --espaco-professores: clamp(0.75rem, 2vw, 1.125rem);
-  --largura-professor: calc((100% - 4 * var(--espaco-professores)) / 5);
+  --largura-professor: calc((100% - 3 * var(--espaco-professores)) / 4);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -918,7 +918,7 @@ img {
   margin-top: -0.45rem;
   padding: clamp(0.55rem, 1.3vw, 0.9rem) clamp(0.75rem, 1.6vw, 1.15rem) clamp(0.75rem, 1.6vw, 1.15rem);
 }
-.professor :is(h3, h4) {
+.professor  h3 {
   margin: 0;
   color: var(--fg);
   font-size: clamp(0.92rem, 1.4vw, 1.1rem);
@@ -1006,48 +1006,18 @@ a.professor-lattes:is(:hover, :focus-visible) {
   }
 }
 
-.professores-associados {
-  margin-top: clamp(3.25rem, 5.5vw, 4.25rem);
-  padding-top: clamp(2.5rem, 4.5vw, 3.25rem);
-  border-top: 1px solid var(--line);
-}
-.professores-subtitulo {
-  margin: 0 0 0.45rem;
-  font-size: clamp(1.35rem, 2.3vw, 1.65rem);
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  line-height: 1.25;
-  color: var(--fg);
-}
-.professores-area {
-  margin: 0 auto;
-  max-width: 46ch;
-  color: var(--muted);
-  font-size: 0.96875rem;
-  line-height: 1.6;
-}
-.professores-lista--associados {
-  margin-top: clamp(1.5rem, 3vw, 2.15rem);
-}
-
 @media (width > 1040px) {
   .professores > .wrap {
-    width: min(1248px, 100% - 3rem);
+    width: min(1120px, 100% - 3rem);
   }
   .professor-foto {
-    max-height: 15.125rem;
+    max-height: 16.5rem;
   }
 }
 
-@media (max-width: 1040px) {
+@media (max-width: 860px) {
   .professores-lista {
     --largura-professor: calc((100% - 2 * var(--espaco-professores)) / 3);
-  }
-}
-
-@media (width > 700px) {
-  .professores-lista.professores-lista--associados {
-    --largura-professor: min(17.25rem, calc((100% - var(--espaco-professores)) / 2));
   }
 }
 

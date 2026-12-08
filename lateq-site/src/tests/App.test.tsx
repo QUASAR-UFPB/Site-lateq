@@ -38,7 +38,7 @@ describe('site do LATEQ', () => {
     ])
     const rodape = screen.getByRole('contentinfo')
     const sobre = screen.getByRole('region', { name: 'Sobre o LATEQ' })
-    const professores = screen.getByRole('region', { name: 'Professores' })
+    const professores = screen.getByRole('region', { name: 'Professores e pesquisadores' })
     const aprendizado = screen.getByRole('region', { name: 'Recursos de aprendizagem' })
     const algoritmos = screen.getByRole('region', { name: 'Demonstrações de algoritmos quânticos' })
     const simulador = screen.getByRole('region', { name: nomeSimulador })
@@ -59,53 +59,48 @@ describe('site do LATEQ', () => {
     expect(within(contato).getByRole('link', { name: 'leandro@ci.ufpb.br' })).toHaveAttribute('href', 'mailto:leandro@ci.ufpb.br')
   })
 
-  it('mostra os cinco professores e os pesquisadores associados com retratos e funções', () => {
+  it('mostra professores e pesquisadores associados em uma única lista com retratos e funções', () => {
     renderAt('/')
-    const secao = within(screen.getByRole('region', { name: 'Professores' }))
-    const listaDocentes = within(secao.getByRole('list', { name: 'Professores' }))
-    const perfis = listaDocentes.getAllByRole('listitem').map((perfil) => within(perfil))
+    const secao = within(screen.getByRole('region', { name: 'Professores e pesquisadores' }))
+    const lista = within(secao.getByRole('list', { name: 'Professores e pesquisadores' }))
+    const perfis = lista.getAllByRole('listitem').map((perfil) => within(perfil))
     const nomes = [
       'Leandro Carlos de Souza',
       'Daniel Faustino Lacerda de Souza',
       'Derzu Omaia',
       'Guido Lemos de Souza Filho',
       'Lincoln David Nery e Silva',
+      'Jane de Almeida, Ph.D.',
+      'Cicero Inacio da Silva, Ph.D.',
     ]
     expect(perfis).toHaveLength(nomes.length)
     nomes.forEach((nome, i) => {
-      expect(perfis[i].getByRole('heading', { name: nome })).toBeInTheDocument()
+      expect(perfis[i].getByRole('heading', { level: 3, name: nome })).toBeInTheDocument()
       expect(perfis[i].getByRole('img', { name: 'Retrato de ' + nome })).toBeInTheDocument()
     })
     expect(perfis[0].getByText('Coordenador')).toBeInTheDocument()
     expect(perfis[1].getByText('Vice-coordenador')).toBeInTheDocument()
-    expect(listaDocentes.getAllByText('Colaborador')).toHaveLength(3)
+    expect(lista.getAllByText('Colaborador')).toHaveLength(3)
+    expect(secao.queryByRole('heading', { name: 'Pesquisadores associados' })).not.toBeInTheDocument()
 
-    expect(secao.getByRole('heading', { level: 3, name: 'Pesquisadores associados' })).toBeInTheDocument()
-    expect(secao.getByText('Linha de pesquisa em cultura e informação quântica.')).toBeInTheDocument()
-    const listaAssociados = within(secao.getByRole('list', { name: 'Pesquisadores associados' }))
-    const associados = listaAssociados.getAllByRole('listitem').map((perfil) => within(perfil))
-    expect(associados).toHaveLength(2)
-
-    expect(associados[0].getByRole('heading', { level: 4, name: 'Jane de Almeida, Ph.D.' })).toBeInTheDocument()
-    expect(associados[0].getByText('Pesquisadora associada')).toBeInTheDocument()
-    expect(associados[0].getByText('Professora Associada da PUC-SP e Unicamp')).toBeInTheDocument()
-    expect(associados[0].getByRole('img', { name: 'Retrato de Jane de Almeida, Ph.D.' })).toHaveAttribute(
+    expect(perfis[5].getByText('Pesquisadora associada')).toBeInTheDocument()
+    expect(perfis[5].getByText('Professora Associada da PUC-SP e Unicamp')).toBeInTheDocument()
+    expect(perfis[5].getByRole('img', { name: 'Retrato de Jane de Almeida, Ph.D.' })).toHaveAttribute(
       'src',
       '/assets/professores/jane.jpg',
     )
-    expect(associados[0].getByRole('link', { name: /Currículo Lattes/i })).toHaveAttribute(
+    expect(perfis[5].getByRole('link', { name: /Currículo Lattes/i })).toHaveAttribute(
       'href',
       'https://busca-cv-lattes.cnpq.br/curriculo/8328548533414301',
     )
 
-    expect(associados[1].getByRole('heading', { level: 4, name: 'Cicero Inacio da Silva, Ph.D.' })).toBeInTheDocument()
-    expect(associados[1].getByText('Pesquisador associado')).toBeInTheDocument()
-    expect(associados[1].getByText('Professor Associado da Escola Paulista de Medicina/Unifesp')).toBeInTheDocument()
-    expect(associados[1].getByRole('img', { name: 'Retrato de Cicero Inacio da Silva, Ph.D.' })).toHaveAttribute(
+    expect(perfis[6].getByText('Pesquisador associado')).toBeInTheDocument()
+    expect(perfis[6].getByText('Professor Associado da Escola Paulista de Medicina/Unifesp')).toBeInTheDocument()
+    expect(perfis[6].getByRole('img', { name: 'Retrato de Cicero Inacio da Silva, Ph.D.' })).toHaveAttribute(
       'src',
       '/assets/professores/cicero.jpg',
     )
-    expect(associados[1].getByRole('link', { name: /Currículo Lattes/i })).toHaveAttribute(
+    expect(perfis[6].getByRole('link', { name: /Currículo Lattes/i })).toHaveAttribute(
       'href',
       'https://busca-cv-lattes.cnpq.br/curriculo/3383998229403423',
     )
